@@ -4,6 +4,9 @@
 pub fn chunk_text(text: &str, max_chars: usize) -> Vec<String> {
     let mut chunks = Vec::new();
     let mut current = String::new();
+    // Windows files end lines with "\r\n"; without this, "\n\n" never matches
+    // and paragraphs are not detected.
+    let text = text.replace("\r\n", "\n");
 
     for para in text.split("\n\n").map(str::trim).filter(|p| !p.is_empty()) {
         for piece in split_long(para, max_chars) {
@@ -63,6 +66,14 @@ mod tests {
     fn paragraphs_split_when_over_limit() {
         let c = chunk_text("aaaa\n\nbbbb\n\ncccc", 10);
         assert_eq!(c, vec!["aaaa\n\nbbbb", "cccc"]);
+    }
+
+    #[test]
+    fn windows_line_endings_chunk_like_unix() {
+        let unix = "aaaa\n\nbbbb\n\ncccc";
+        let windows = "aaaa\r\n\r\nbbbb\r\n\r\ncccc";
+        assert_eq!(chunk_text(windows, 10), chunk_text(unix, 10));
+        assert_eq!(chunk_text(windows, 10), vec!["aaaa\n\nbbbb", "cccc"]);
     }
 
     #[test]

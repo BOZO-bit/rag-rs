@@ -9,10 +9,10 @@ Everything runs on your machine through [Ollama](https://ollama.com), so documen
 Generators and fuel should always be used outdoors and at least 20 feet away from windows, doors and attached garages. [1]
 
 Sources:
-  [1] winter-weather.md (similarity 0.70)
-  [2] power-outages.md (similarity 0.63)
+  [1] power-outages.md (similarity 0.69)
+  [2] winter-weather.md (similarity 0.65)
   [3] home-fires.md (similarity 0.59)
-  [4] power-outages.md (similarity 0.59)
+  [4] winter-weather.md (similarity 0.59)
 ```
 
 ## How it works
@@ -28,7 +28,7 @@ Sources:
 | `src/search.rs` | Normalizes vectors and ranks chunks by similarity |
 | `src/main.rs` | The `ingest` and `ask` commands, and the model's rules |
 | `eval/` | Test questions and the script that scores them |
-| `testdata/ready-gov/` | 16 public Ready.gov pages used for the evaluation |
+| `testdata/ready-gov/` | 16 public Ready.gov pages used for the evaluation (source and reuse terms in `testdata/READY-GOV-SOURCE.md`) |
 | `docs/` | Two short made-up policies used for the first quick test |
 
 ## Run it
@@ -51,25 +51,39 @@ Options for `ask`:
 
 ## How well it works
 
-Tested on 16 public emergency-preparedness pages from Ready.gov (113 chunks; see `testdata/ready-gov/SOURCE.md`), with 30 questions in `eval/questions.json`:
+Tested on 16 public emergency-preparedness pages from Ready.gov (124 chunks; see `testdata/READY-GOV-SOURCE.md`), with 30 questions in `eval/questions.json`:
 - 25 have a single checkable answer in the documents.
 - 5 have no answer in the documents, to test that it refuses.
 
 Run `python eval/run_eval.py` to reproduce.
 
-| Measure | Result |
-|---|---|
-| Right file retrieved | 25 / 25 |
-| Correct answer | 22 / 25 (same in two runs) |
-| Refused when the answer wasn't in the documents | 5 / 5 |
+Results over two runs:
 
-What the failures showed:
-- **Retrieval is not the weak point.** In every failure, the correct fact was in the excerpts sent to the model. The errors came from the small 3B model misreading them: once it gave a nearby fact (freezer instead of refrigerator), and once it refused although the answer was there.
-- **Clearer instructions helped.** With the first version of the rules, 18 of 25 answers were correct, and the model sometimes replied with only "[1]". Asking for the fact in a full sentence raised that to 22 of 25.
-- **A minimum similarity score didn't help.** Real questions scored 0.61 to 0.86 and unanswerable ones 0.43 to 0.65. The ranges overlap, so a threshold can't separate them. The model's own refusals handled all 5.
+| Measure | Run 1 | Run 2 |
+|---|---|---|
+| Right file retrieved | 25 / 25 | 25 / 25 |
+| Correct answer | 23 / 25 | 23 / 25 |
+| Refused when the answer wasn't in the documents | 5 / 5 | 4 / 5 |
+
+How it got here:
+
+| Version | Correct answers |
+|---|---|
+| First rules for the model | 18 / 25 |
+| Clearer rules (state the fact in a sentence, never reply with only "[1]") | 22 / 25 |
+| Clearer rules + line-ending fix (below) | 23 / 25 |
+
+What the results show:
+- **Retrieval is not the weak point.** The right file was found every time. In earlier failures, `--show-prompt` confirmed the correct fact was in the excerpts sent to the model; the small 3B model misread them.
+- **The two remaining misses are incomplete, not invented.** For the landslide question it quoted "trees cracking or boulders knocking together" from the right page, not the "rumbling" sound asked about. For the pet question it said "ensure all animals have some form of identification" without mentioning the microchip.
+- **The one refusal miss was a refusal in other words.** In run 2, asked what flood insurance costs, it said "The cost of flood insurance per year is not specified in the provided excerpts." It invented no price, but the grader requires the exact refusal sentence, so it counts as a miss.
+- **A minimum similarity score didn't help.** The top chunk scored 0.61 to 0.86 for answerable questions and 0.44 to 0.65 for unanswerable ones. The ranges overlap, so a threshold can't separate them.
+
+**Bug fixed:** the first version split paragraphs on `\n\n` only, so files with Windows line endings (`\r\n`) were never split into paragraphs: each page was cut every 800 characters, often mid-sentence. Line endings are now normalized first, with a test. On the same 16 pages this changed 113 mid-sentence chunks into 124 paragraph-based ones, and fixed two wrong answers (refrigerator vs freezer, tsunami shelter height).
 
 ### Limits
-- The instructions were improved after seeing these test results, so the 22/25 may be slightly optimistic. A fresh set of questions would give a fairer number.
+- The instructions were improved after seeing results on this same question set, so 23/25 may be slightly optimistic. A fresh set of questions would give a fairer number.
+- "Right file retrieved" checks the file, not the exact passage.
 - The test set is small: 30 questions, one topic area.
 - It reads only `.txt` and `.md` files.
 - The answering model is small and occasionally misreads. A larger model would likely do better, but would be slower.
