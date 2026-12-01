@@ -1,0 +1,9 @@
+Data Handling Guide
+
+Client records are stored in the case management system only. Staff must not copy client names or addresses into personal email, text messages, or spreadsheets.
+
+Access to client records is limited to staff who need them for their role. Access is reviewed every six months by the Operations Manager.
+
+If a staff member believes client data has been lost or sent to the wrong person, they must tell the Operations Manager the same day. The Operations Manager decides whether the client must be notified.
+
+Paper files are kept in a locked cabinet and shredded seven years after the client's case is closed.
