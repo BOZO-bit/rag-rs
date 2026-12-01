@@ -71,7 +71,7 @@ How it got here:
 |---|---|
 | First rules for the model | 18 / 25 |
 | Clearer rules (state the fact in a sentence, never reply with only "[1]") | 22 / 25 |
-| Clearer rules + line-ending fix (below) | 23 / 25 |
+| Clearer rules + line-ending fix (below): two gained, one lost | 23 / 25 |
 
 What the results show:
 - **Retrieval is not the weak point.** The right file was found every time. In earlier failures, `--show-prompt` confirmed the correct fact was in the excerpts sent to the model; the small 3B model misread them.
@@ -79,7 +79,7 @@ What the results show:
 - **The one refusal miss was a refusal in other words.** In run 2, asked what flood insurance costs, it said "The cost of flood insurance per year is not specified in the provided excerpts." It invented no price, but the grader requires the exact refusal sentence, so it counts as a miss.
 - **A minimum similarity score didn't help.** The top chunk scored 0.61 to 0.86 for answerable questions and 0.44 to 0.65 for unanswerable ones. The ranges overlap, so a threshold can't separate them.
 
-**Bug fixed:** the first version split paragraphs on `\n\n` only, so files with Windows line endings (`\r\n`) were never split into paragraphs: each page was cut every 800 characters, often mid-sentence. Line endings are now normalized first, with a test. On the same 16 pages this changed 113 mid-sentence chunks into 124 paragraph-based ones, and fixed two wrong answers (refrigerator vs freezer, tsunami shelter height).
+**Bug fixed:** the first version split paragraphs on `\n\n` only, so files with Windows line endings (`\r\n`) were never split into paragraphs: each page was cut every 800 characters, often mid-sentence. Line endings are now normalized first, with a test. On the same 16 pages this changed 113 mid-sentence chunks into 124 paragraph-based ones. The effect on answers was mixed: two wrong answers became right (refrigerator vs freezer, tsunami shelter height), one right answer became wrong (landslide sound), and refusals dropped from 5/5 to 4/5 on one of the two runs. A net gain of one answer is within normal run-to-run variation, so the fix is best described as a correctness fix, not an accuracy improvement.
 
 ### Limits
 - The instructions were improved after seeing results on this same question set, so 23/25 may be slightly optimistic. A fresh set of questions would give a fairer number.
